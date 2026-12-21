@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="물타기 계산기·평단가 계산기 — 지금 평단가와 보유 수량, 추가 매수가를 넣으면 새 평단가와 본전까지 필요한 상승률을 바로 계산해요. 주식·ETF 추가 매수 후 평단가가 얼마로 내려가는지, 목표 평단까지 몇 주 더 사야 하는지도 역으로 계산할 수 있어요." />
+    <meta property="og:title" content="물타기 계산기 | 주식·ETF 평단가 계산" />
+    <meta property="og:description" content="추가 매수하면 평단가가 얼마로 내려가는지, 본전까지 몇 % 올라야 하는지 바로 계산해요." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="data:," />
+    <title>물타기 계산기·평단가 계산기 | 주식·ETF 추가 매수 후 새 평단가 계산</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #edf3f0;
+        --card: #ffffff;
+        --ink: #17251f;
+        --sub: #5b6f66;
+        --faint: #85978e;
+        --accent: #0a7a5c;
+        --accent-ink: #ffffff;
+        --tile: #e3efe9;
+        --tile-warm: #fdf0dc;
+        --warm-ink: #b06a00;
+        --line: #d8e4dd;
+        --input-bg: #eef4f1;
+        --down: #2563c9;
+        --up: #d43d3d;
+        --bar-old: #b9cdc2;
+        --shadow: 0 2px 14px rgba(23, 60, 46, 0.07);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101713;
+          --card: #1a221e;
+          --ink: #e8f0ec;
+          --sub: #a7bab0;
+          --faint: #7e9388;
+          --accent: #1fae85;
+          --accent-ink: #07130e;
+          --tile: #22302a;
+          --tile-warm: #3a2f1c;
+          --warm-ink: #f0b45c;
+          --line: #2c3a33;
+          --input-bg: #141d18;
+          --down: #6ea8f2;
+          --up: #f28282;
+          --bar-old: #3d5549;
+          --shadow: none;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap { max-width: 1020px; margin: 0 auto; padding: 36px 20px 56px; }
+      .badge {
+        display: inline-block; background: var(--tile); color: var(--accent);
+        font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 999px;
+      }
+      h1 { font-size: clamp(32px, 6vw, 44px); margin: 14px 0 10px; letter-spacing: -0.02em; }
+      .intro { color: var(--sub); font-size: 16.5px; max-width: 680px; margin: 0 0 28px; }
+      .intro strong { color: var(--ink); }
+      .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
+      @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+      .card {
+        background: var(--card); border-radius: 20px; padding: 24px;
+        box-shadow: var(--shadow); margin-bottom: 20px;
+      }
+      .card h2 { font-size: 18px; margin: 0 0 16px; letter-spacing: -0.01em; }
+      .seg {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+        background: var(--tile); border-radius: 14px; padding: 6px; margin-bottom: 20px;
+      }
+      .seg button {
+        border: 0; background: transparent; color: var(--sub); cursor: pointer;
+        border-radius: 10px; padding: 10px 6px; font: inherit; font-size: 15px; font-weight: 700;
+        min-height: 44px;
+      }
+      .seg button small { display: block; font-size: 12px; font-weight: 500; margin-top: 1px; }
+      .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+      .field { margin-bottom: 16px; }
+      .field label { display: block; font-size: 14.5px; font-weight: 700; margin-bottom: 7px; }
+      .input-row { position: relative; }
+      .input-row input {
+        width: 100%; font: inherit; font-size: 17px; font-weight: 600; color: var(--ink);
+        background: var(--input-bg); border: 1.5px solid var(--line); border-radius: 12px;
+        padding: 13px 44px 13px 14px; outline: none; min-height: 50px;
+      }
+      .input-row input:focus { border-color: var(--accent); }
+      .input-row .unit {
+        position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+        color: var(--faint); font-size: 14px; font-weight: 600; pointer-events: none;
+      }
+      .hint { font-size: 13px; color: var(--faint); margin-top: 6px; }
+      .quick { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+      .quick button {
+        font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+        background: var(--tile); color: var(--accent); border: 0; border-radius: 999px;
+        padding: 8px 14px; min-height: 36px;
+      }
+      .note {
+        background: var(--input-bg); border-radius: 12px; padding: 13px 15px;
+        font-size: 13.5px; color: var(--sub); margin-top: 4px;
+      }
+      .result-label { color: var(--accent); font-weight: 700; font-size: 15px; margin: 0; }
+      .big { font-size: clamp(40px, 8vw, 58px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; margin: 4px 0 6px; }
+      .big .won { font-size: 0.45em; font-weight: 700; color: var(--sub); margin-left: 2px; }
+      .summary { color: var(--sub); font-size: 15.5px; margin: 0 0 18px; }
+      .summary strong { color: var(--ink); }
+      .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 480px) { .tiles { grid-template-columns: 1fr; } }
+      .tile { background: var(--tile); border-radius: 14px; padding: 14px 16px; }
+      .tile.warm { background: var(--tile-warm); }
+      .tile .t-label { font-size: 13px; color: var(--sub); font-weight: 600; }
+      .tile.warm .t-label { color: var(--warm-ink); }
+      .tile .t-value { font-size: 19px; font-weight: 800; margin-top: 3px; letter-spacing: -0.01em; }
+      .tile .t-sub { font-size: 13px; color: var(--sub); margin-top: 2px; }
+      .neg { color: var(--down); }
+      .pos { color: var(--up); }
+      .bars { margin: 22px 0 4px; }
+      .bar-row { display: grid; grid-template-columns: 86px 1fr 92px; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13.5px; }
+      .bar-row .b-label { color: var(--sub); font-weight: 600; }
+      .bar-row .b-value { text-align: right; font-weight: 700; white-space: nowrap; }
+      .bar-track { height: 14px; background: var(--input-bg); border-radius: 7px; overflow: hidden; }
+      .bar-fill { height: 100%; border-radius: 7px; transition: width 0.35s ease; }
+      .bar-fill.old { background: var(--bar-old); }
+      .bar-fill.new { background: var(--accent); }
+      .bar-fill.buy { background: var(--warm-ink); }
+      @media (prefers-reduced-motion: reduce) { .bar-fill { transition: none; } }
+      .copy-btn {
+        font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+        background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 12px;
+        padding: 13px 20px; width: 100%; margin-top: 18px; min-height: 50px;
+      }
+      .warn {
+        background: var(--tile-warm); color: var(--warm-ink); border-radius: 12px;
+        padding: 14px 16px; font-size: 14.5px; font-weight: 600;
+      }
+      .scenario { display: grid; gap: 0; }
+      .s-row {
+        display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap: 10px;
+        padding: 12px 10px; border-bottom: 1px solid var(--line); font-size: 14.5px; align-items: baseline;
+      }
+      .s-row:last-child { border-bottom: 0; }
+      .s-row.head { color: var(--faint); font-size: 13px; font-weight: 700; padding-top: 4px; }
+      .s-row .r { text-align: right; font-weight: 700; white-space: nowrap; }
+      .s-row .r small { display: block; font-weight: 500; color: var(--faint); font-size: 12px; }
+      .s-row.mine { background: var(--tile); border-radius: 12px; border-bottom-color: transparent; }
+      .mine-tag {
+        display: inline-block; font-size: 11px; font-weight: 700; color: var(--accent);
+        border: 1.5px solid var(--accent); border-radius: 999px; padding: 0 7px; margin-left: 6px;
+        vertical-align: 2px;
+      }
+      @media (max-width: 560px) {
+        .s-row { grid-template-columns: 1fr 1fr; row-gap: 4px; }
+        .s-row.head { display: none; }
+        .s-row .r { text-align: right; }
+        .s-row .cell-label { display: block; font-size: 12px; color: var(--faint); font-weight: 600; }
+      }
+      @media (min-width: 561px) { .cell-label { display: none; } }
+      .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+      @media (max-width: 820px) { .cols { grid-template-columns: 1fr; } }
+      .cols .card { margin-bottom: 0; }
+      .formula {
+        background: var(--input-bg); border-radius: 12px; padding: 14px 16px;
+        font-size: 15px; font-weight: 700; text-align: center; margin: 12px 0;
+        word-break: keep-all;
+      }
+      .card p.body { color: var(--sub); font-size: 15px; margin: 0 0 10px; }
+      .card ul { margin: 0; padding-left: 20px; color: var(--sub); font-size: 15px; }
+      .card li { margin-bottom: 8px; }
+      .card li strong, .card p.body strong { color: var(--ink); }
+      details { border-bottom: 1px solid var(--line); padding: 6px 0; }
+      details:last-of-type { border-bottom: 0; }
+      summary { cursor: pointer; font-weight: 700; font-size: 15.5px; padding: 10px 2px; }
+      details p { color: var(--sub); font-size: 14.5px; margin: 2px 2px 12px; }
+      .disclaimer { color: var(--faint); font-size: 13px; margin-top: 26px; text-align: center; }
+      .hidden { display: none !important; }
+    </style>
+      <meta name="keywords" content="물타기 계산기, 평단가 계산기, 주식 물타기, ETF 물타기, 평단가 낮추기, 추가 매수 계산, 본전 계산, 주식 평단 계산" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://ktw940131-droid.github.io/stock-averaging-calculator/" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:url" content="https://ktw940131-droid.github.io/stock-averaging-calculator/" />
+    <meta name="twitter:card" content="summary" />
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3140514532926877" crossorigin="anonymous"></script>
+  </head>
+  <body>
+    <main class="wrap">
+      <span class="badge">주식·ETF 평단가 계산</span>
+      <h1>물타기 계산기</h1>
+      <p class="intro">
+        주가가 떨어졌을 때 더 사면 <strong>평단가(평균 매수가)</strong>가 얼마로 내려가는지 계산해요.
+        지금 평단가와 보유 수량, 더 살 가격과 수량을 넣으면 새 평단가와
+        <strong>본전까지 몇 % 올라야 하는지</strong> 바로 보여줘요.
+        목표 평단까지 몇 주 더 사야 하는지도 역으로 계산할 수 있어요.
+      </p>
+
+      <div class="grid">
+        <section class="card" aria-label="입력">
+          <h2>내 숫자 입력</h2>
+          <div class="seg" role="group" aria-label="계산 방식">
+            <button type="button" id="modeBuy" aria-pressed="true">추가 매수 계산<small>더 사면 평단이 얼마?</small></button>
+            <button type="button" id="modeTarget" aria-pressed="false">목표 평단 계산<small>몇 주 더 사야 할까?</small></button>
+          </div>
+
+          <div class="field">
+            <label for="avgPrice">지금 평단가</label>
+            <div class="input-row">
+              <input id="avgPrice" inputmode="numeric" autocomplete="off" value="10,000" />
+              <span class="unit">원</span>
+            </div>
+            <p class="hint">증권사 앱 잔고에 보이는 매입가예요.</p>
+          </div>
+
+          <div class="field">
+            <label for="qty">보유 수량</label>
+            <div class="input-row">
+              <input id="qty" inputmode="numeric" autocomplete="off" value="100" />
+              <span class="unit">주</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="buyPrice">추가 매수가 (지금 가격)</label>
+            <div class="input-row">
+              <input id="buyPrice" inputmode="numeric" autocomplete="off" value="8,000" />
+              <span class="unit">원</span>
+            </div>
+            <p class="hint" id="buyHint">지금 가격보다 <strong id="dropPct">20.0%</strong> 낮은 가격이에요.</p>
+          </div>
+
+          <div id="buyFields">
+            <div class="field">
+              <label for="addQty">추가로 살 수량</label>
+              <div class="input-row">
+                <input id="addQty" inputmode="numeric" autocomplete="off" value="100" />
+                <span class="unit">주</span>
+              </div>
+              <div class="quick" aria-label="보유 수량 기준 빠른 선택">
+                <button type="button" data-mult="0.5">보유량의 절반</button>
+                <button type="button" data-mult="1">보유량만큼</button>
+                <button type="button" data-mult="2">보유량의 2배</button>
+                <button type="button" data-mult="3">보유량의 3배</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="addAmount">또는 금액으로 정하기</label>
+              <div class="input-row">
+                <input id="addAmount" inputmode="numeric" autocomplete="off" value="800,000" />
+                <span class="unit">원</span>
+              </div>
+              <p class="hint">금액을 넣으면 살 수 있는 수량으로 바꿔서 계산해요. <span id="remainNote"></span></p>
+            </div>
+          </div>
+
+          <div id="targetFields" class="hidden">
+            <div class="field">
+              <label for="targetPrice">목표 평단가</label>
+              <div class="input-row">
+                <input id="targetPrice" inputmode="numeric" autocomplete="off" value="9,000" />
+                <span class="unit">원</span>
+              </div>
+              <p class="hint">추가 매수가보다 높고, 지금 평단가보다 낮아야 만들 수 있어요.</p>
+            </div>
+          </div>
+
+          <p class="note">예시 숫자가 들어 있어요. 내 숫자로 바꿔보세요. 수수료와 세금은 빼고 계산해요.</p>
+        </section>
+
+        <div>
+          <section class="card" aria-label="계산 결과" aria-live="polite">
+            <p class="result-label" id="resultLabel">추가 매수 후 새 평단가</p>
+            <div id="resultBody">
+              <p class="big"><span id="newAvg">9,000</span><span class="won">원</span></p>
+              <p class="summary" id="summaryText"></p>
+              <div class="tiles">
+                <div class="tile warm">
+                  <div class="t-label">본전까지 필요한 상승률</div>
+                  <div class="t-value" id="needRise">+12.5%</div>
+                  <div class="t-sub" id="needRiseSub"></div>
+                </div>
+                <div class="tile">
+                  <div class="t-label">평단가 변화</div>
+                  <div class="t-value" id="avgChange">-10.0%</div>
+                  <div class="t-sub" id="avgChangeSub"></div>
+                </div>
+                <div class="tile">
+                  <div class="t-label">추가 매수금액</div>
+                  <div class="t-value" id="addCost">800,000원</div>
+                  <div class="t-sub" id="addCostSub"></div>
+                </div>
+                <div class="tile">
+                  <div class="t-label">총 보유 · 총 매입금액</div>
+                  <div class="t-value" id="totalInfo">200주</div>
+                  <div class="t-sub" id="totalInfoSub"></div>
+                </div>
+              </div>
+              <div class="bars" aria-hidden="true">
+                <div class="bar-row">
+                  <span class="b-label">기존 평단</span>
+                  <div class="bar-track"><div class="bar-fill old" id="barOld"></div></div>
+                  <span class="b-value" id="barOldVal"></span>
+                </div>
+                <div class="bar-row">
+                  <span class="b-label">새 평단</span>
+                  <div class="bar-track"><div class="bar-fill new" id="barNew"></div></div>
+                  <span class="b-value" id="barNewVal"></span>
+                </div>
+                <div class="bar-row">
+                  <span class="b-label">추가 매수가</span>
+                  <div class="bar-track"><div class="bar-fill buy" id="barBuy"></div></div>
+                  <span class="b-value" id="barBuyVal"></span>
+                </div>
+              </div>
+              <button type="button" class="copy-btn" id="copyBtn">결과 복사하기</button>
+            </div>
+            <p class="warn hidden" id="warnText"></p>
+          </section>
+
+          <section class="card" aria-label="수량별 비교">
+            <h2>얼마나 더 사면 평단이 얼마나 내려갈까</h2>
+            <div class="scenario" id="scenario"></div>
+            <p class="hint" style="margin-top:12px">추가 매수가를 기준으로, 보유 수량의 배수만큼 더 샀을 때예요. 많이 살수록 평단은 빨리 내려가지만, 그만큼 돈이 더 들어가요.</p>
+          </section>
+        </div>
+      </div>
+
+      <div class="cols">
+        <section class="card">
+          <h2>물타기 계산법</h2>
+          <p class="body">물타기는 떨어진 가격에 더 사서 <strong>평균 매수가를 낮추는 것</strong>이에요. 새 평단가는 이렇게 구해요.</p>
+          <div class="formula">(기존 평단 × 보유 수량 + 추가 매수가 × 추가 수량) ÷ 전체 수량</div>
+          <p class="body">예를 들어 평단 10,000원짜리 100주를 갖고 있는데 8,000원에 100주를 더 사면, 새 평단은 <strong>9,000원</strong>이 돼요. 본전이 되려면 지금 가격 8,000원에서 9,000원까지 <strong>+12.5%</strong> 올라야 해요. 물타기 전에는 +25%가 필요했으니, 본전까지 거리는 절반으로 줄어요.</p>
+          <p class="body">대신 전체 매입금액은 100만 원에서 180만 원으로 늘어요. 평단이 내려간 만큼, 가격이 더 떨어지면 손실 금액은 더 커져요.</p>
+        </section>
+
+        <section class="card">
+          <h2>물타기 전에 정할 것</h2>
+          <ul>
+            <li><strong>총 한도를 먼저 정하기</strong> — 이 종목에 총 얼마까지 넣을지 정해두면, 떨어질 때마다 무한정 사게 되는 일을 막을 수 있어요.</li>
+            <li><strong>한 번에 다 사지 않기</strong> — 나눠서 사면 더 떨어졌을 때 쓸 돈이 남아요.</li>
+            <li><strong>종목 자체를 다시 보기</strong> — 평단이 내려가도, 종목이 계속 떨어지는 이유가 있다면 본전 회복이 어려울 수 있어요.</li>
+            <li><strong>본전 상승률로 판단하기</strong> — 새 평단보다 "본전까지 몇 % 필요한가"가 더 현실적인 숫자예요.</li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="card" style="margin-top:20px">
+        <h2>자주 묻는 질문</h2>
+        <details>
+          <summary>수수료와 세금도 포함되나요?</summary>
+          <p>아니요. 이 계산기는 매매 수수료와 세금을 빼고 계산해요. 실제 평단가는 증권사 앱에 표시되는 값을 확인하세요. 수수료율이 낮아서 평단가에 미치는 영향은 보통 작아요.</p>
+        </details>
+        <details>
+          <summary>목표 평단가를 만들 수 없다고 나와요</summary>
+          <p>목표 평단가는 추가 매수가보다 높고 지금 평단가보다 낮아야 해요. 추가 매수가와 같거나 그보다 낮은 평단은 아무리 많이 사도 만들 수 없어요. 평단은 추가 매수가에 가까워질 뿐, 그 아래로 내려가지 않거든요.</p>
+        </details>
+        <details>
+          <summary>평단가보다 비싸게 더 사면 어떻게 되나요?</summary>
+          <p>평단가가 오히려 올라가요. 오르는 종목에 더 사는 것을 흔히 "불타기"라고 불러요. 이 계산기로도 그대로 계산할 수 있어요.</p>
+        </details>
+        <details>
+          <summary>ETF도 같은 방식으로 계산하나요?</summary>
+          <p>네. 주식이든 ETF든 평단가 계산 방식은 같아요. 잔고에 보이는 매입가와 보유 수량을 그대로 넣으면 돼요.</p>
+        </details>
+      </section>
+
+      <p class="disclaimer">이 계산기는 평단가 계산을 돕는 도구예요. 특정 종목을 사거나 팔라는 추천이 아니며, 투자 판단과 그 결과는 본인에게 있어요.</p>
+    </main>
+
+    <script>
+      (function () {
+        var mode = "buy";
+        var els = {};
+        ["avgPrice","qty","buyPrice","addQty","addAmount","targetPrice","modeBuy","modeTarget",
+         "buyFields","targetFields","resultLabel","resultBody","warnText","newAvg","summaryText",
+         "needRise","needRiseSub","avgChange","avgChangeSub","addCost","addCostSub","totalInfo",
+         "totalInfoSub","barOld","barNew","barBuy","barOldVal","barNewVal","barBuyVal",
+         "scenario","copyBtn","dropPct","buyHint","remainNote"].forEach(function (id) {
+          els[id] = document.getElementById(id);
+        });
+
+        function num(el) {
+          var v = parseFloat(String(el.value).replace(/[^0-9.]/g, ""));
+          return isNaN(v) ? 0 : v;
+        }
+        function fmt(n) { return Math.round(n).toLocaleString("ko-KR"); }
+        function fmtPrice(n) {
+          // 평단가는 소수점 첫째 자리까지 보여주되, 정수면 정수로
+          var r = Math.round(n * 10) / 10;
+          return r % 1 === 0 ? fmt(r) : r.toLocaleString("ko-KR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        }
+        function pct(n, digits) {
+          var d = digits == null ? 1 : digits;
+          return (n > 0 ? "+" : "") + n.toFixed(d) + "%";
+        }
+        function setInput(el, value) {
+          el.value = value > 0 ? fmt(value) : "";
+        }
+
+        var lastSummary = "";
+
+        function showWarn(msg) {
+          els.resultBody.classList.add("hidden");
+          els.warnText.textContent = msg;
+          els.warnText.classList.remove("hidden");
+          els.scenario.innerHTML = "";
+        }
+        function hideWarn() {
+          els.resultBody.classList.remove("hidden");
+          els.warnText.classList.add("hidden");
+        }
+
+        function calc() {
+          var avg = num(els.avgPrice), q = num(els.qty), buy = num(els.buyPrice);
+
+          if (avg > 0 && buy > 0) {
+            var drop = (buy - avg) / avg * 100;
+            els.dropPct.textContent = Math.abs(drop).toFixed(1) + "%";
+            els.buyHint.innerHTML = drop < 0
+              ? "지금 평단보다 <strong>" + Math.abs(drop).toFixed(1) + "%</strong> 낮은 가격이에요."
+              : drop > 0
+                ? "지금 평단보다 <strong>" + drop.toFixed(1) + "%</strong> 높은 가격이에요. 평단이 올라가요."
+                : "지금 평단과 같은 가격이에요. 평단은 그대로예요.";
+          }
+
+          if (avg <= 0 || q <= 0 || buy <= 0) {
+            showWarn("평단가, 보유 수량, 추가 매수가를 모두 넣어주세요.");
+            return;
+          }
+
+          var addQ;
+          if (mode === "target") {
+            var target = num(els.targetPrice);
+            els.resultLabel.textContent = "목표 평단을 만들려면";
+            if (target <= 0) { showWarn("목표 평단가를 넣어주세요."); return; }
+            if (target >= avg) {
+              showWarn("목표 평단가가 지금 평단가보다 낮아야 해요. 지금 평단가는 " + fmtPrice(avg) + "원이에요.");
+              return;
+            }
+            if (target <= buy) {
+              showWarn("목표 평단가는 추가 매수가(" + fmtPrice(buy) + "원)보다 높아야 해요. 아무리 많이 사도 평단이 추가 매수가 아래로 내려가지는 않아요.");
+              return;
+            }
+            addQ = Math.ceil(q * (avg - target) / (target - buy));
+          } else {
+            els.resultLabel.textContent = "추가 매수 후 새 평단가";
+            addQ = num(els.addQty);
+            if (addQ <= 0) { showWarn("추가로 살 수량을 넣어주세요."); return; }
+          }
+
+          hideWarn();
+          var totalQ = q + addQ;
+          var totalCost = avg * q + buy * addQ;
+          var newAvg = totalCost / totalQ;
+          var addCost = buy * addQ;
+          var riseAfter = (newAvg - buy) / buy * 100;
+          var riseBefore = (avg - buy) / buy * 100;
+          var avgDiff = (newAvg - avg) / avg * 100;
+
+          els.newAvg.textContent = fmtPrice(newAvg);
+          if (mode === "target") {
+            els.summaryText.innerHTML =
+              "<strong>" + fmtPrice(buy) + "원에 " + fmt(addQ) + "주</strong>를 더 사면 평단가가 " +
+              fmtPrice(avg) + "원에서 <strong>" + fmtPrice(newAvg) + "원</strong>이 돼요.";
+          } else {
+            els.summaryText.innerHTML =
+              fmtPrice(buy) + "원에 <strong>" + fmt(addQ) + "주</strong>를 더 사면, 평단가가 " +
+              fmtPrice(avg) + "원에서 <strong>" + fmtPrice(newAvg) + "원</strong>으로 " +
+              (avgDiff < 0 ? "내려가요." : avgDiff > 0 ? "올라가요." : "그대로예요.");
+          }
+
+          els.needRise.textContent = riseAfter <= 0 ? "이미 본전 이상" : pct(riseAfter);
+          els.needRise.className = "t-value" + (riseAfter > 0 ? " neg" : " pos");
+          els.needRiseSub.textContent = riseBefore > 0
+            ? "물타기 전에는 " + pct(riseBefore) + " 필요했어요"
+            : "지금 가격 기준이에요";
+
+          els.avgChange.textContent = pct(avgDiff);
+          els.avgChange.className = "t-value" + (avgDiff < 0 ? " neg" : avgDiff > 0 ? " pos" : "");
+          els.avgChangeSub.textContent = fmtPrice(avg) + "원 → " + fmtPrice(newAvg) + "원";
+
+          els.addCost.textContent = fmt(addCost) + "원";
+          els.addCostSub.textContent = fmtPrice(buy) + "원 × " + fmt(addQ) + "주";
+
+          els.totalInfo.textContent = fmt(totalQ) + "주";
+          els.totalInfoSub.textContent = "총 매입금액 " + fmt(totalCost) + "원";
+
+          var maxBar = Math.max(avg, newAvg, buy);
+          els.barOld.style.width = (avg / maxBar * 100) + "%";
+          els.barNew.style.width = (newAvg / maxBar * 100) + "%";
+          els.barBuy.style.width = (buy / maxBar * 100) + "%";
+          els.barOldVal.textContent = fmtPrice(avg) + "원";
+          els.barNewVal.textContent = fmtPrice(newAvg) + "원";
+          els.barBuyVal.textContent = fmtPrice(buy) + "원";
+
+          lastSummary =
+            "[물타기 계산 결과]\n" +
+            "기존: 평단 " + fmtPrice(avg) + "원 × " + fmt(q) + "주\n" +
+            "추가: " + fmtPrice(buy) + "원 × " + fmt(addQ) + "주 (" + fmt(addCost) + "원)\n" +
+            "새 평단가: " + fmtPrice(newAvg) + "원 (" + pct(avgDiff) + ")\n" +
+            "총 보유: " + fmt(totalQ) + "주, 총 매입금액 " + fmt(totalCost) + "원\n" +
+            (riseAfter > 0 ? "본전까지 필요한 상승률: " + pct(riseAfter) + " (물타기 전 " + pct(riseBefore) + ")" : "지금 가격이면 본전 이상이에요");
+
+          renderScenario(avg, q, buy, addQ);
+        }
+
+        function renderScenario(avg, q, buy, myAddQ) {
+          var rows = [
+            { label: "보유량의 절반", mult: 0.5 },
+            { label: "보유량만큼", mult: 1 },
+            { label: "보유량의 2배", mult: 2 },
+            { label: "보유량의 3배", mult: 3 }
+          ];
+          var html = '<div class="s-row head"><span>추가 매수</span><span class="r">새 평단가</span><span class="r">필요한 돈</span><span class="r">본전까지</span></div>';
+          rows.forEach(function (r) {
+            var aq = Math.max(1, Math.round(q * r.mult));
+            var na = (avg * q + buy * aq) / (q + aq);
+            var rise = (na - buy) / buy * 100;
+            var mine = aq === Math.round(myAddQ);
+            html += '<div class="s-row' + (mine ? " mine" : "") + '">' +
+              "<span>" + r.label + " (" + fmt(aq) + "주)" + (mine ? '<span class="mine-tag">내 선택</span>' : "") + "</span>" +
+              '<span class="r"><span class="cell-label">새 평단가</span>' + fmtPrice(na) + "원</span>" +
+              '<span class="r"><span class="cell-label">필요한 돈</span>' + fmt(buy * aq) + "원</span>" +
+              '<span class="r"><span class="cell-label">본전까지</span>' + (rise > 0 ? pct(rise) : "본전 이상") + "</span>" +
+              "</div>";
+          });
+          els.scenario.innerHTML = html;
+        }
+
+        function formatField(el) {
+          var raw = el.value.replace(/[^0-9]/g, "");
+          if (raw === "") { el.value = ""; return; }
+          el.value = fmt(parseInt(raw, 10));
+        }
+
+        ["avgPrice", "qty", "buyPrice", "targetPrice"].forEach(function (id) {
+          els[id].addEventListener("input", function () { formatField(els[id]); syncAmount(); calc(); });
+        });
+        els.addQty.addEventListener("input", function () {
+          formatField(els.addQty);
+          syncAmount();
+          els.remainNote.textContent = "";
+          calc();
+        });
+        els.addAmount.addEventListener("input", function () {
+          formatField(els.addAmount);
+          var buy = num(els.buyPrice), amt = num(els.addAmount);
+          if (buy > 0 && amt > 0) {
+            var shares = Math.floor(amt / buy);
+            setInput(els.addQty, shares);
+            var remain = amt - shares * buy;
+            els.remainNote.textContent = remain > 0 ? fmt(remain) + "원은 남아요." : "";
+          }
+          calc();
+        });
+        function syncAmount() {
+          var buy = num(els.buyPrice), aq = num(els.addQty);
+          if (buy > 0 && aq > 0) setInput(els.addAmount, buy * aq);
+        }
+
+        document.querySelectorAll(".quick button").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var q = num(els.qty);
+            var aq = Math.max(1, Math.round(q * parseFloat(btn.dataset.mult)));
+            setInput(els.addQty, aq);
+            syncAmount();
+            els.remainNote.textContent = "";
+            calc();
+          });
+        });
+
+        function setMode(next) {
+          mode = next;
+          els.modeBuy.setAttribute("aria-pressed", String(next === "buy"));
+          els.modeTarget.setAttribute("aria-pressed", String(next === "target"));
+          els.buyFields.classList.toggle("hidden", next !== "buy");
+          els.targetFields.classList.toggle("hidden", next !== "target");
+          calc();
+        }
+        els.modeBuy.addEventListener("click", function () { setMode("buy"); });
+        els.modeTarget.addEventListener("click", function () { setMode("target"); });
+
+        els.copyBtn.addEventListener("click", function () {
+          var done = function () {
+            els.copyBtn.textContent = "복사했어요";
+            setTimeout(function () { els.copyBtn.textContent = "결과 복사하기"; }, 1800);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(lastSummary).then(done, function () { fallbackCopy(); done(); });
+          } else { fallbackCopy(); done(); }
+          function fallbackCopy() {
+            var ta = document.createElement("textarea");
+            ta.value = lastSummary;
+            ta.style.position = "fixed"; ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); } catch (e) {}
+            document.body.removeChild(ta);
+          }
+        });
+
+        calc();
+      })();
+    </script>
+  </body>
+</html>
